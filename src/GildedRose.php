@@ -6,9 +6,15 @@ namespace GildedRose;
 
 final class GildedRose
 {
-    /**
-     * @param Item[] $items
-     */
+    private const AGED_BRIE = 'Aged Brie';
+    private const SULFURAS = 'Sulfuras, Hand of Ragnaros';
+    private const BACKSTAGE_PASS = 'Backstage passes to a TAFKAL80ETC concert';
+
+    private const MAX_QUALITY = 50;
+    private const MIN_QUALITY = 0;
+    private const PASS_DOUBLE_BONUS_BELOW = 11;
+    private const PASS_TRIPLE_BONUS_BELOW = 6;
+
     public function __construct(
         private array $items
     ) {
@@ -17,51 +23,58 @@ final class GildedRose
     public function updateQuality(): void
     {
         foreach ($this->items as $item) {
-            if ($item->name != 'Aged Brie' and $item->name != 'Backstage passes to a TAFKAL80ETC concert') {
-                if ($item->quality > 0) {
-                    if ($item->name != 'Sulfuras, Hand of Ragnaros') {
-                        $item->quality = $item->quality - 1;
-                    }
+            if ($item->name != self::AGED_BRIE and $item->name != self::BACKSTAGE_PASS) {
+                if ($item->name != self::SULFURAS) {
+                    $this->decreaseQuality($item);
                 }
             } else {
-                if ($item->quality < 50) {
-                    $item->quality = $item->quality + 1;
-                    if ($item->name == 'Backstage passes to a TAFKAL80ETC concert') {
-                        if ($item->sellIn < 11) {
-                            if ($item->quality < 50) {
-                                $item->quality = $item->quality + 1;
-                            }
-                        }
-                        if ($item->sellIn < 6) {
-                            if ($item->quality < 50) {
-                                $item->quality = $item->quality + 1;
-                            }
-                        }
+                $this->increaseQuality($item);
+                if ($item->name == self::BACKSTAGE_PASS) {
+                    if ($item->sellIn < self::PASS_DOUBLE_BONUS_BELOW) {
+                        $this->increaseQuality($item);
+                    }
+                    if ($item->sellIn < self::PASS_TRIPLE_BONUS_BELOW) {
+                        $this->increaseQuality($item);
                     }
                 }
             }
 
-            if ($item->name != 'Sulfuras, Hand of Ragnaros') {
+            if ($item->name != self::SULFURAS) {
                 $item->sellIn = $item->sellIn - 1;
             }
 
-            if ($item->sellIn < 0) {
-                if ($item->name != 'Aged Brie') {
-                    if ($item->name != 'Backstage passes to a TAFKAL80ETC concert') {
-                        if ($item->quality > 0) {
-                            if ($item->name != 'Sulfuras, Hand of Ragnaros') {
-                                $item->quality = $item->quality - 1;
-                            }
+            if ($this->isExpired($item)) {
+                if ($item->name != self::AGED_BRIE) {
+                    if ($item->name != self::BACKSTAGE_PASS) {
+                        if ($item->name != self::SULFURAS) {
+                            $this->decreaseQuality($item);
                         }
                     } else {
-                        $item->quality = $item->quality - $item->quality;
+                        $item->quality = self::MIN_QUALITY;
                     }
                 } else {
-                    if ($item->quality < 50) {
-                        $item->quality = $item->quality + 1;
-                    }
+                    $this->increaseQuality($item);
                 }
             }
+        }
+    }
+
+    private function isExpired(Item $item): bool
+    {
+        return $item->sellIn < 0;
+    }
+
+    private function increaseQuality(Item $item): void
+    {
+        if ($item->quality < self::MAX_QUALITY) {
+            $item->quality++;
+        }
+    }
+
+    private function decreaseQuality(Item $item): void
+    {
+        if ($item->quality > self::MIN_QUALITY) {
+            $item->quality--;
         }
     }
 }
