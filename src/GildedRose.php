@@ -6,14 +6,7 @@ namespace GildedRose;
 
 final class GildedRose
 {
-    private const AGED_BRIE = 'Aged Brie';
-    private const SULFURAS = 'Sulfuras, Hand of Ragnaros';
-    private const BACKSTAGE_PASS = 'Backstage passes to a TAFKAL80ETC concert';
-
-    private const MAX_QUALITY = 50;
-    private const MIN_QUALITY = 0;
-    private const PASS_DOUBLE_BONUS_BELOW = 11; // sellIn < 11
-    private const PASS_TRIPLE_BONUS_BELOW = 6;  // sellIn < 6
+    private ItemUpdaterFactory $updaterFactory;
 
     /**
      * @param Item[] $items
@@ -21,74 +14,13 @@ final class GildedRose
     public function __construct(
         private array $items
     ) {
+        $this->updaterFactory = new ItemUpdaterFactory();
     }
 
     public function updateQuality(): void
     {
         foreach ($this->items as $item) {
-            $this->updateItem($item);
-        }
-    }
-
-    private function updateItem(Item $item): void
-    {
-        match ($item->name) {
-            self::SULFURAS => null, // never changes
-            self::AGED_BRIE => $this->updateAgedBrie($item),
-            self::BACKSTAGE_PASS => $this->updateBackstagePass($item),
-            default => $this->updateNormalItem($item),
-        };
-    }
-
-    private function updateNormalItem(Item $item): void
-    {
-        $this->decreaseQuality($item);
-        $item->sellIn--;
-        if ($this->isExpired($item)) {
-            $this->decreaseQuality($item);
-        }
-    }
-
-    private function updateAgedBrie(Item $item): void
-    {
-        $this->increaseQuality($item);
-        $item->sellIn--;
-        if ($this->isExpired($item)) {
-            $this->increaseQuality($item);
-        }
-    }
-
-    private function updateBackstagePass(Item $item): void
-    {
-        $this->increaseQuality($item);
-        if ($item->sellIn < self::PASS_DOUBLE_BONUS_BELOW) {
-            $this->increaseQuality($item);
-        }
-        if ($item->sellIn < self::PASS_TRIPLE_BONUS_BELOW) {
-            $this->increaseQuality($item);
-        }
-        $item->sellIn--;
-        if ($this->isExpired($item)) {
-            $item->quality = self::MIN_QUALITY;
-        }
-    }
-
-    private function isExpired(Item $item): bool
-    {
-        return $item->sellIn < 0;
-    }
-
-    private function increaseQuality(Item $item): void
-    {
-        if ($item->quality < self::MAX_QUALITY) {
-            $item->quality++;
-        }
-    }
-
-    private function decreaseQuality(Item $item): void
-    {
-        if ($item->quality > self::MIN_QUALITY) {
-            $item->quality--;
+            $this->updaterFactory->updaterFor($item)->update($item);
         }
     }
 }
