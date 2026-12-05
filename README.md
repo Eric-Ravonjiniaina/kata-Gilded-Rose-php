@@ -146,3 +146,30 @@ ps.bat
 ```
 
 **Happy coding**!
+
+## Refactoring notes
++
++`GildedRose::updateQuality()` was a deeply nested `if` block. It has been refactored step by step,
++with the tests always green, then the Conjured feature was added.
++
++### Safety net
++
++- `tests/GildedRoseTest.php` - characterization tests, one behavior per test.
++- `tests/GoldenMasterTest.php` - compares 3690 item scenarios over 3 days with `tests/golden-master.txt`,
++  generated from the original code. Regenerate it only for an intended behavior change:
++  `GOLDEN_UPDATE=1 vendor/bin/phpunit --filter GoldenMasterTest`
++
++### Design
++
++- `ItemUpdater` - strategy: how one kind of item is updated.
++- `BaseItemUpdater` - template method: quality of the day, `sellIn` decreases, then the expired adjustment.
++  The quality bounds (0 and 50) live in one place.
++- `DegradingItemUpdater` - normal items (rate 1) and Conjured items (rate 2).
++- `AgedBrieUpdater`, `BackstagePassUpdater`, `SulfurasUpdater` - one class per special rule.
++- `ItemUpdaterFactory` - picks the updater from the item name (items starting with `Conjured` are conjured).
++
++Adding a new kind of item means adding one class and one line in the factory.
++
++### Invalid input
++
++Types are strict: a `null` inventory, a `null` item or an item without a name raises a `TypeError`.
