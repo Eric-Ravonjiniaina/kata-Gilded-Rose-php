@@ -12,10 +12,12 @@ final class ItemUpdaterFactory
     private const AGED_BRIE = 'Aged Brie';
     private const SULFURAS = 'Sulfuras, Hand of Ragnaros';
     private const BACKSTAGE_PASS = 'Backstage passes to a TAFKAL80ETC concert';
+    private const CONJURED_PREFIX = 'Conjured';
 
     /** @var array<string, ItemUpdater> */
     private array $updatersByName;
     private ItemUpdater $defaultUpdater;
+    private ItemUpdater $conjuredUpdater;
 
     public function __construct()
     {
@@ -25,10 +27,17 @@ final class ItemUpdaterFactory
             self::BACKSTAGE_PASS => new BackstagePassUpdater(),
         ];
         $this->defaultUpdater = new NormalItemUpdater();
+        $this->conjuredUpdater = new ConjuredItemUpdater();
     }
 
-    public function updaterFor(Item $item): ItemUpdater
+   public function updaterFor(Item $item): ItemUpdater
     {
-        return $this->updatersByName[$item->name] ?? $this->defaultUpdater;
+        if (isset($this->updatersByName[$item->name])) {
+            return $this->updatersByName[$item->name];
+        }
+
+        return str_starts_with($item->name, self::CONJURED_PREFIX)
+            ? $this->conjuredUpdater
+            : $this->defaultUpdater;
     }
 }
